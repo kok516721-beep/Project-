@@ -1,0 +1,6 @@
+{
+  "name": "Span Dama",
+  "description": "Online Spanish Dama checkers with player challenges, timed matches, rules guide, and 10-level CPU AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

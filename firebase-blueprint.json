@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public, PII-free player profile and online presence status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player chosen Dama nickname (2-30 chars)."
+        },
+        "avatarIndex": {
+          "type": "integer",
+          "description": "Selected emblem index (0-7)."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Elo rating (100-4000)."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total online wins."
+        },
+        "losses": {
+          "type": "integer",
+          "description": "Total online losses."
+        },
+        "draws": {
+          "type": "integer",
+          "description": "Total online draws."
+        },
+        "online": {
+          "type": "boolean",
+          "description": "Whether player is currently online in the lobby."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last heartbeat."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "avatarIndex",
+        "rating",
+        "wins",
+        "losses",
+        "draws",
+        "online",
+        "lastSeenAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Private user settings and CPU progress.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID."
+        },
+        "preferredTimeMinutes": {
+          "type": "integer",
+          "description": "Default time control in minutes."
+        },
+        "preferredCpuLevel": {
+          "type": "integer",
+          "description": "Selected CPU difficulty level (1-10)."
+        },
+        "cpuWins": {
+          "type": "integer",
+          "description": "Total wins against CPU."
+        },
+        "cpuGamesPlayed": {
+          "type": "integer",
+          "description": "Total games played against CPU."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "preferredTimeMinutes",
+        "preferredCpuLevel",
+        "cpuWins",
+        "cpuGamesPlayed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameChallenge": {
+      "title": "GameChallenge",
+      "description": "Direct match invitation between two online players.",
+      "type": "object",
+      "properties": {
+        "challengerId": {
+          "type": "string"
+        },
+        "challengerName": {
+          "type": "string"
+        },
+        "challengerRating": {
+          "type": "integer"
+        },
+        "opponentId": {
+          "type": "string"
+        },
+        "opponentName": {
+          "type": "string"
+        },
+        "participantUids": {
+          "type": "array"
+        },
+        "timeMinutes": {
+          "type": "integer",
+          "enum": [1, 3, 5, 10, 15]
+        },
+        "challengerColor": {
+          "type": "string",
+          "enum": ["white", "black", "random"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined", "cancelled"]
+        },
+        "matchId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "challengerId",
+        "challengerName",
+        "challengerRating",
+        "opponentId",
+        "opponentName",
+        "participantUids",
+        "timeMinutes",
+        "challengerColor",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DamaMatch": {
+      "title": "DamaMatch",
+      "description": "Real-time Spanish Dama match state and timers.",
+      "type": "object",
+      "properties": {
+        "challengeId": {
+          "type": "string"
+        },
+        "whitePlayerId": {
+          "type": "string"
+        },
+        "whitePlayerName": {
+          "type": "string"
+        },
+        "blackPlayerId": {
+          "type": "string"
+        },
+        "blackPlayerName": {
+          "type": "string"
+        },
+        "participantUids": {
+          "type": "array"
+        },
+        "board": {
+          "type": "string",
+          "description": "64-character row-major board encoding (. w W b B)."
+        },
+        "turn": {
+          "type": "string",
+          "enum": ["white", "black"]
+        },
+        "moveCount": {
+          "type": "integer"
+        },
+        "lastMoveText": {
+          "type": "string"
+        },
+        "timeMinutes": {
+          "type": "integer"
+        },
+        "whiteRemainingMs": {
+          "type": "integer"
+        },
+        "blackRemainingMs": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "finished"]
+        },
+        "winnerId": {
+          "type": "string"
+        },
+        "finishReason": {
+          "type": "string",
+          "enum": ["capture_all", "no_moves", "resigned", "timeout", "draw_agreement"]
+        },
+        "turnStartedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "challengeId",
+        "whitePlayerId",
+        "whitePlayerName",
+        "blackPlayerId",
+        "blackPlayerName",
+        "participantUids",
+        "board",
+        "turn",
+        "moveCount",
+        "lastMoveText",
+        "timeMinutes",
+        "whiteRemainingMs",
+        "blackRemainingMs",
+        "status",
+        "turnStartedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": "PlayerProfile",
+      "description": "Public player profiles and online presence status."
+    },
+    "/users/{userId}": {
+      "schema": "UserPreferences",
+      "description": "Private owner-only user preferences and CPU stats."
+    },
+    "/challenges/{challengeId}": {
+      "schema": "GameChallenge",
+      "description": "Player-to-player match invitations."
+    },
+    "/matches/{matchId}": {
+      "schema": "DamaMatch",
+      "description": "Live Spanish Dama games."
+    }
+  }
+}

@@ -1,0 +1,235 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPlayer(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 30 &&
+             data.avatarIndex is int && data.avatarIndex >= 0 && data.avatarIndex <= 7 &&
+             data.rating is int && data.rating >= 100 && data.rating <= 4000 &&
+             data.wins is int && data.wins >= 0 && data.wins <= 100000 &&
+             data.losses is int && data.losses >= 0 && data.losses <= 100000 &&
+             data.draws is int && data.draws >= 0 && data.draws <= 100000 &&
+             data.online is bool &&
+             data.lastSeenAt is timestamp && data.lastSeenAt <= request.time &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserPrefs(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.preferredTimeMinutes is int && data.preferredTimeMinutes in [1, 3, 5, 10, 15] &&
+             data.preferredCpuLevel is int && data.preferredCpuLevel >= 1 && data.preferredCpuLevel <= 10 &&
+             data.cpuWins is int && data.cpuWins >= 0 && data.cpuWins <= 100000 &&
+             data.cpuGamesPlayed is int && data.cpuGamesPlayed >= 0 && data.cpuGamesPlayed <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChallenge(data) {
+      return data.challengerId is string && isValidId(data.challengerId) &&
+             data.challengerName is string && data.challengerName.size() >= 1 && data.challengerName.size() <= 30 &&
+             data.challengerRating is int && data.challengerRating >= 100 && data.challengerRating <= 4000 &&
+             data.opponentId is string && isValidId(data.opponentId) && data.opponentId != data.challengerId &&
+             data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 30 &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             data.challengerId in data.participantUids && data.opponentId in data.participantUids &&
+             data.timeMinutes is int && data.timeMinutes in [1, 3, 5, 10, 15] &&
+             data.challengerColor is string && data.challengerColor in ['white', 'black', 'random'] &&
+             data.status is string && data.status in ['pending', 'accepted', 'declined', 'cancelled'] &&
+             (!('matchId' in data) || (data.matchId is string && isValidId(data.matchId))) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatch(data) {
+      return data.challengeId is string && isValidId(data.challengeId) &&
+             data.whitePlayerId is string && isValidId(data.whitePlayerId) &&
+             data.whitePlayerName is string && data.whitePlayerName.size() >= 1 && data.whitePlayerName.size() <= 30 &&
+             data.blackPlayerId is string && isValidId(data.blackPlayerId) && data.blackPlayerId != data.whitePlayerId &&
+             data.blackPlayerName is string && data.blackPlayerName.size() >= 1 && data.blackPlayerName.size() <= 30 &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             data.whitePlayerId in data.participantUids && data.blackPlayerId in data.participantUids &&
+             data.board is string && data.board.size() == 64 && data.board.matches('^[.wWbB]{64}$') &&
+             data.turn is string && data.turn in ['white', 'black'] &&
+             data.moveCount is int && data.moveCount >= 0 && data.moveCount <= 2000 &&
+             data.lastMoveText is string && data.lastMoveText.size() <= 60 &&
+             data.timeMinutes is int && data.timeMinutes in [1, 3, 5, 10, 15] &&
+             data.whiteRemainingMs is int && data.whiteRemainingMs >= 0 && data.whiteRemainingMs <= 3600000 &&
+             data.blackRemainingMs is int && data.blackRemainingMs >= 0 && data.blackRemainingMs <= 3600000 &&
+             data.status is string && data.status in ['active', 'finished'] &&
+             (!('winnerId' in data) || (data.winnerId is string && data.winnerId.size() >= 1 && data.winnerId.size() <= 128)) &&
+             (!('finishReason' in data) || (data.finishReason is string && data.finishReason in ['capture_all', 'no_moves', 'resigned', 'timeout', 'draw_agreement'])) &&
+             ((data.status == 'active' && !('winnerId' in data) && !('finishReason' in data)) ||
+              (data.status == 'finished' && 'winnerId' in data && 'finishReason' in data)) &&
+             data.turnStartedAt is timestamp && data.turnStartedAt <= request.time &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /players/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || existing().online == true);
+      allow list: if isSignedIn() && resource.data.online == true;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'avatarIndex', 'rating', 'wins', 'losses', 'draws', 'online', 'lastSeenAt', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'avatarIndex', 'rating', 'wins', 'losses', 'draws', 'online', 'lastSeenAt', 'createdAt', 'updatedAt']) &&
+                       isValidPlayer(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidPlayer(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarIndex', 'rating', 'wins', 'losses', 'draws', 'online', 'lastSeenAt', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'preferredTimeMinutes', 'preferredCpuLevel', 'cpuWins', 'cpuGamesPlayed', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'preferredTimeMinutes', 'preferredCpuLevel', 'cpuWins', 'cpuGamesPlayed', 'createdAt', 'updatedAt']) &&
+                       isValidUserPrefs(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserPrefs(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['preferredTimeMinutes', 'preferredCpuLevel', 'cpuWins', 'cpuGamesPlayed', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /challenges/{challengeId} {
+      allow get: if isSignedIn() && isValidId(challengeId) && request.auth.uid in existing().participantUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participantUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(challengeId) &&
+                       isValidChallenge(incoming()) &&
+                       incoming().challengerId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       !('matchId' in incoming()) &&
+                       incoming().keys().hasAll(['challengerId', 'challengerName', 'challengerRating', 'opponentId', 'opponentName', 'participantUids', 'timeMinutes', 'challengerColor', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['challengerId', 'challengerName', 'challengerRating', 'opponentId', 'opponentName', 'participantUids', 'timeMinutes', 'challengerColor', 'status', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/players/$(incoming().opponentId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(challengeId) &&
+                       isValidChallenge(incoming()) &&
+                       existing().status == 'pending' &&
+                       incoming().challengerId == existing().challengerId &&
+                       incoming().challengerName == existing().challengerName &&
+                       incoming().challengerRating == existing().challengerRating &&
+                       incoming().opponentId == existing().opponentId &&
+                       incoming().opponentName == existing().opponentName &&
+                       incoming().participantUids == existing().participantUids &&
+                       incoming().timeMinutes == existing().timeMinutes &&
+                       incoming().challengerColor == existing().challengerColor &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (request.auth.uid == existing().challengerId &&
+                          incoming().status == 'cancelled' &&
+                          !('matchId' in incoming()) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                         ||
+                         (request.auth.uid == existing().opponentId &&
+                          incoming().status == 'declined' &&
+                          !('matchId' in incoming()) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                         ||
+                         (request.auth.uid == existing().opponentId &&
+                          incoming().status == 'accepted' &&
+                          'matchId' in incoming() &&
+                          incoming().matchId is string &&
+                          isValidId(incoming().matchId) &&
+                          existsAfter(/databases/$(database)/documents/matches/$(incoming().matchId)) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'matchId', 'updatedAt']))
+                       );
+
+      allow delete: if false;
+    }
+
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) && request.auth.uid in existing().participantUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participantUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(matchId) &&
+                       isValidMatch(incoming()) &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().status == 'active' &&
+                       incoming().moveCount == 0 &&
+                       !('winnerId' in incoming()) &&
+                       !('finishReason' in incoming()) &&
+                       incoming().keys().hasAll(['challengeId', 'whitePlayerId', 'whitePlayerName', 'blackPlayerId', 'blackPlayerName', 'participantUids', 'board', 'turn', 'moveCount', 'lastMoveText', 'timeMinutes', 'whiteRemainingMs', 'blackRemainingMs', 'status', 'turnStartedAt', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['challengeId', 'whitePlayerId', 'whitePlayerName', 'blackPlayerId', 'blackPlayerName', 'participantUids', 'board', 'turn', 'moveCount', 'lastMoveText', 'timeMinutes', 'whiteRemainingMs', 'blackRemainingMs', 'status', 'turnStartedAt', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/challenges/$(incoming().challengeId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(matchId) &&
+                       isValidMatch(incoming()) &&
+                       existing().status == 'active' &&
+                       incoming().challengeId == existing().challengeId &&
+                       incoming().whitePlayerId == existing().whitePlayerId &&
+                       incoming().whitePlayerName == existing().whitePlayerName &&
+                       incoming().blackPlayerId == existing().blackPlayerId &&
+                       incoming().blackPlayerName == existing().blackPlayerName &&
+                       incoming().participantUids == existing().participantUids &&
+                       incoming().timeMinutes == existing().timeMinutes &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           ((existing().turn == 'white' && request.auth.uid == existing().whitePlayerId) ||
+                            (existing().turn == 'black' && request.auth.uid == existing().blackPlayerId)) &&
+                           incoming().moveCount == existing().moveCount + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['board', 'turn', 'moveCount', 'lastMoveText', 'whiteRemainingMs', 'blackRemainingMs', 'turnStartedAt', 'status', 'winnerId', 'finishReason', 'updatedAt'])
+                         )
+                         ||
+                         (
+                           request.auth.uid in existing().participantUids &&
+                           incoming().status == 'finished' &&
+                           incoming().finishReason in ['resigned', 'timeout', 'draw_agreement'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'winnerId', 'finishReason', 'whiteRemainingMs', 'blackRemainingMs', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if false;
+    }
+  }
+}
