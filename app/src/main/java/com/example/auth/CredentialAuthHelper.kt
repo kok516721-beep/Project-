@@ -97,7 +97,7 @@ fun onGoogleSignInClicked(
     onAuthCancelled: () -> Unit = {}
 ) {
     if (FirebaseApp.getApps(context).isEmpty()) {
-        onAuthError("ဤ Build တွင် Firebase ချိတ်ဆက်မှု ဖိုင် (google-services.json) မပါဝင်သေးပါ။ အောက်က CPU မုဒ်ဖြင့် အော့ဖ်လိုင်း ကစားနိုင်ပါသည်။")
+        onAuthError("ဤ Build တွင် Firebase ချိတ်ဆက်မှု ဖိုင် (google-services.json) မပါဝင်သေးပါ။ ကျေးဇူးပြု၍ Firebase configuration ဖြင့် Build ပြန်လုပ်ပြီး ဝင်ရောက်ပါ။")
         return
     }
     val activity = context.findActivity() ?: run {

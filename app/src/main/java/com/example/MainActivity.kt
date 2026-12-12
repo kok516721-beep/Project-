@@ -103,7 +103,6 @@ fun AppContent() {
     var currentUser by remember(isFirebaseReady) {
         mutableStateOf(if (isFirebaseReady) Firebase.auth.currentUser else null)
     }
-    var offlineCpuOpen by remember { mutableStateOf(false) }
 
     DisposableEffect(isFirebaseReady) {
         if (!isFirebaseReady) {
@@ -111,9 +110,6 @@ fun AppContent() {
         } else {
             val listener = FirebaseAuth.AuthStateListener { auth ->
                 currentUser = auth.currentUser
-                if (auth.currentUser != null) {
-                    offlineCpuOpen = false
-                }
             }
             Firebase.auth.addAuthStateListener(listener)
             onDispose { Firebase.auth.removeAuthStateListener(listener) }
@@ -122,27 +118,13 @@ fun AppContent() {
 
     val user = currentUser
     if (user == null) {
-        if (offlineCpuOpen) {
-            BackHandler { offlineCpuOpen = false }
-            CpuMatchScreen(
-                initialLevel = 3,
-                initialTimeMinutes = 5,
-                initialHumanColor = PieceColor.WHITE,
-                playerName = "ဧည့်သည်ကစားသမား",
-                playerAvatarIndex = 0,
-                onMatchFinished = {},
-                onBack = { offlineCpuOpen = false }
-            )
-        } else {
-            AuthScreen(
-                onAuthSuccess = {
-                    if (isFirebaseReady) {
-                        currentUser = Firebase.auth.currentUser
-                    }
-                },
-                onPracticeCpuClick = { offlineCpuOpen = true }
-            )
-        }
+        AuthScreen(
+            onAuthSuccess = {
+                if (isFirebaseReady) {
+                    currentUser = Firebase.auth.currentUser
+                }
+            }
+        )
     } else {
         val uid = user.uid
         key(uid) {

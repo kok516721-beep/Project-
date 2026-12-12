@@ -26,7 +26,6 @@ import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AppRegistration
-import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,7 +54,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
@@ -65,8 +63,7 @@ import com.example.ui.theme.AntiqueGold
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit,
-    onPracticeCpuClick: () -> Unit
+    onAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -369,43 +366,6 @@ fun AuthScreen(
                                 modifier = Modifier.padding(12.dp)
                             )
                         }
-                    }
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "ချက်ချင်း ကစားလိုပါသလား?",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = "အချိန်သတ်မှတ်နာရီများဖြင့် CPU အဆင့် ၁ မှ ၁၀ အထိ အော့ဖ်လိုင်း လေ့ကျင့်ကစားနိုင်ပါသည်။",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    OutlinedButton(
-                        onClick = onPracticeCpuClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("offline_cpu_button")
-                    ) {
-                        Icon(
-                            Icons.Rounded.SmartToy,
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
-                        Text("အော့ဖ်လိုင်း CPU နှင့် ကစားမည် (အဆင့် ၁–၁၀)")
                     }
                 }
             }
