@@ -73,6 +73,7 @@ import com.example.ui.screens.RulesScreen
 import com.example.ui.theme.SpanDamaTheme
 import com.example.ui.viewmodel.ClubViewModel
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -97,18 +98,26 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AppContent() {
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    val context = LocalContext.current
+    val isFirebaseReady = remember(context) { FirebaseApp.getApps(context).isNotEmpty() }
+    var currentUser by remember(isFirebaseReady) {
+        mutableStateOf(if (isFirebaseReady) Firebase.auth.currentUser else null)
+    }
     var offlineCpuOpen by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
-            if (auth.currentUser != null) {
-                offlineCpuOpen = false
+    DisposableEffect(isFirebaseReady) {
+        if (!isFirebaseReady) {
+            onDispose {}
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+                if (auth.currentUser != null) {
+                    offlineCpuOpen = false
+                }
             }
+            Firebase.auth.addAuthStateListener(listener)
+            onDispose { Firebase.auth.removeAuthStateListener(listener) }
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
     val user = currentUser
@@ -126,7 +135,11 @@ fun AppContent() {
             )
         } else {
             AuthScreen(
-                onAuthSuccess = { currentUser = Firebase.auth.currentUser },
+                onAuthSuccess = {
+                    if (isFirebaseReady) {
+                        currentUser = Firebase.auth.currentUser
+                    }
+                },
                 onPracticeCpuClick = { offlineCpuOpen = true }
             )
         }
