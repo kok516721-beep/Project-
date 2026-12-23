@@ -57,6 +57,7 @@ import com.example.dama.PieceColor
 import com.example.dama.TimeControl
 import com.example.ui.components.InteractiveDamaBoard
 import com.example.ui.components.PlayerClockBanner
+import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.theme.AntiqueGold
 import com.example.ui.theme.SageEmerald
 import com.example.ui.viewmodel.CpuMatchViewModel
@@ -70,9 +71,11 @@ fun CpuMatchScreen(
     initialHumanColor: PieceColor,
     playerName: String,
     playerAvatarIndex: Int,
+    playerPhotoBase64: String? = null,
     onMatchFinished: (didHumanWin: Boolean) -> Unit,
     onBack: () -> Unit
 ) {
+    val isEn = LocalAppLanguage.current.isEnglish
     val vm: CpuMatchViewModel = viewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -96,11 +99,19 @@ fun CpuMatchScreen(
                 title = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "CPU အဆင့် ${state.cpuLevel} • ${DamaCpu.levelTitle(state.cpuLevel)}",
+                            text = if (isEn) {
+                                "CPU Lv.${state.cpuLevel} • ${DamaCpu.levelTitle(state.cpuLevel, true)}"
+                            } else {
+                                "CPU အဆင့် ${state.cpuLevel} • ${DamaCpu.levelTitle(state.cpuLevel, false)}"
+                            },
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Spanish Dama • ${state.timeMinutes} မိနစ်",
+                            text = if (isEn) {
+                                "Spanish Dama • ${state.timeMinutes} min"
+                            } else {
+                                "Spanish Dama • ${state.timeMinutes} မိနစ်"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -111,7 +122,10 @@ fun CpuMatchScreen(
                         onClick = onBack,
                         modifier = Modifier.testTag("cpu_back_button")
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "နောက်သို့")
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = if (isEn) "Back" else "နောက်သို့"
+                        )
                     }
                 },
                 actions = {
@@ -119,7 +133,10 @@ fun CpuMatchScreen(
                         onClick = { showSettingsDialog = true },
                         modifier = Modifier.testTag("cpu_tune_button")
                     ) {
-                        Icon(Icons.Rounded.Tune, contentDescription = "CPU အဆင့်နှင့် အချိန်ပြောင်းရန်")
+                        Icon(
+                            Icons.Rounded.Tune,
+                            contentDescription = if (isEn) "Change level and time" else "CPU အဆင့်နှင့် အချိန်ပြောင်းရန်"
+                        )
                     }
                 }
             )
@@ -142,8 +159,12 @@ fun CpuMatchScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 PlayerClockBanner(
-                    name = "CPU Lv.${state.cpuLevel} (${DamaCpu.levelTitle(state.cpuLevel)})",
-                    subtitle = if (topColor == PieceColor.WHITE) "အဖြူ (ဆင်စွယ်)" else "အမည်း (ကြက်သွေး)",
+                    name = "CPU Lv.${state.cpuLevel} (${DamaCpu.levelTitle(state.cpuLevel, isEn)})",
+                    subtitle = if (topColor == PieceColor.WHITE) {
+                        if (isEn) "White (Ivory)" else "အဖြူ (ဆင်စွယ်)"
+                    } else {
+                        if (isEn) "Black (Crimson)" else "အမည်း (ကြက်သွေး)"
+                    },
                     pieceColor = topColor,
                     remainingMs = if (topColor == PieceColor.WHITE) state.whiteRemainingMs else state.blackRemainingMs,
                     pieceCount = if (topColor == PieceColor.WHITE) whiteCount else blackCount,
@@ -170,12 +191,17 @@ fun CpuMatchScreen(
 
                 PlayerClockBanner(
                     name = playerName,
-                    subtitle = if (bottomColor == PieceColor.WHITE) "အဖြူ (ဆင်စွယ်)" else "အမည်း (ကြက်သွေး)",
+                    subtitle = if (bottomColor == PieceColor.WHITE) {
+                        if (isEn) "White (Ivory)" else "အဖြူ (ဆင်စွယ်)"
+                    } else {
+                        if (isEn) "Black (Crimson)" else "အမည်း (ကြက်သွေး)"
+                    },
                     pieceColor = bottomColor,
                     remainingMs = if (bottomColor == PieceColor.WHITE) state.whiteRemainingMs else state.blackRemainingMs,
                     pieceCount = if (bottomColor == PieceColor.WHITE) whiteCount else blackCount,
                     isActiveTurn = !state.isFinished && state.turn == bottomColor,
-                    avatarIndex = playerAvatarIndex
+                    avatarIndex = playerAvatarIndex,
+                    photoBase64 = playerPhotoBase64
                 )
 
                 if (state.isFinished) {
@@ -191,12 +217,20 @@ fun CpuMatchScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = if (didWin) "သင် အနိုင်ရရှိပါသည်!" else "CPU အနိုင်ရရှိသွားသည်",
+                                text = if (didWin) {
+                                    if (isEn) "You Won!" else "သင် အနိုင်ရရှိပါသည်!"
+                                } else {
+                                    if (isEn) "CPU Won" else "CPU အနိုင်ရရှိသွားသည်"
+                                },
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = if (didWin) SageEmerald else MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "${state.finishReason?.displayLabel ?: "ပွဲပြီးဆုံးပါပြီ"} • ${state.moveCount} ကြိမ်",
+                                text = if (isEn) {
+                                    "${state.finishReason?.localizedLabel(true) ?: "Match finished"} • ${state.moveCount} moves"
+                                } else {
+                                    "${state.finishReason?.localizedLabel(false) ?: "ပွဲပြီးဆုံးပါပြီ"} • ${state.moveCount} ကြိမ်"
+                                },
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Row(
@@ -207,7 +241,7 @@ fun CpuMatchScreen(
                                     onClick = { showSettingsDialog = true },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("အဆင့် / အချိန်")
+                                    Text(if (isEn) "Level / Time" else "အဆင့် / အချိန်")
                                 }
                                 Button(
                                     onClick = {
@@ -220,9 +254,11 @@ fun CpuMatchScreen(
                                     Icon(
                                         Icons.Rounded.Refresh,
                                         contentDescription = null,
-                                        modifier = Modifier.size(18.dp).padding(end = 4.dp)
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .padding(end = 4.dp)
                                     )
-                                    Text("ပြန်ကစားမည်")
+                                    Text(if (isEn) "Rematch" else "ပြန်ကစားမည်")
                                 }
                             }
                         }
@@ -234,7 +270,11 @@ fun CpuMatchScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "အကြိမ် ${state.moveCount} • ${state.lastMoveText}",
+                            text = if (isEn) {
+                                "Move ${state.moveCount} • ${state.lastMoveText}"
+                            } else {
+                                "အကြိမ် ${state.moveCount} • ${state.lastMoveText}"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
@@ -246,9 +286,11 @@ fun CpuMatchScreen(
                             Icon(
                                 Icons.Rounded.Flag,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp).padding(end = 4.dp)
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .padding(end = 4.dp)
                             )
-                            Text("အရှုံးပေးမည်")
+                            Text(if (isEn) "Resign" else "အရှုံးပေးမည်")
                         }
                     }
                 }
@@ -265,11 +307,15 @@ fun CpuMatchScreen(
 
         AlertDialog(
             onDismissRequest = { showSettingsDialog = false },
-            title = { Text("CPU ပွဲအသစ် ပြင်ဆင်ရန်") },
+            title = { Text(if (isEn) "New CPU Match" else "CPU ပွဲအသစ် ပြင်ဆင်ရန်") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "CPU အဆင့် $newLevel • ${DamaCpu.levelTitle(newLevel)}",
+                        text = if (isEn) {
+                            "CPU Lv.$newLevel • ${DamaCpu.levelTitle(newLevel, true)}"
+                        } else {
+                            "CPU အဆင့် $newLevel • ${DamaCpu.levelTitle(newLevel, false)}"
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         color = AntiqueGold
                     )
@@ -279,7 +325,10 @@ fun CpuMatchScreen(
                         valueRange = 1f..10f,
                         steps = 8
                     )
-                    Text("အချိန်သတ်မှတ်ချက် ရွေးပါ", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (isEn) "Time control" else "အချိန်သတ်မှတ်ချက် ရွေးပါ",
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -288,7 +337,7 @@ fun CpuMatchScreen(
                             FilterChip(
                                 selected = newTime == tc.minutes,
                                 onClick = { newTime = tc.minutes },
-                                label = { Text(tc.label) }
+                                label = { Text(tc.displayLabel(isEn)) }
                             )
                         }
                     }
@@ -296,12 +345,12 @@ fun CpuMatchScreen(
                         FilterChip(
                             selected = newColor == PieceColor.WHITE,
                             onClick = { newColor = PieceColor.WHITE },
-                            label = { Text("အဖြူ") }
+                            label = { Text(if (isEn) "White" else "အဖြူ") }
                         )
                         FilterChip(
                             selected = newColor == PieceColor.BLACK,
                             onClick = { newColor = PieceColor.BLACK },
-                            label = { Text("အမည်း") }
+                            label = { Text(if (isEn) "Black" else "အမည်း") }
                         )
                     }
                 }
@@ -313,11 +362,13 @@ fun CpuMatchScreen(
                         showSettingsDialog = false
                     }
                 ) {
-                    Text("ပွဲစတင်မည်")
+                    Text(if (isEn) "Start" else "ပွဲစတင်မည်")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showSettingsDialog = false }) { Text("မလုပ်တော့ပါ") }
+                TextButton(onClick = { showSettingsDialog = false }) {
+                    Text(if (isEn) "Cancel" else "မလုပ်တော့ပါ")
+                }
             }
         )
     }

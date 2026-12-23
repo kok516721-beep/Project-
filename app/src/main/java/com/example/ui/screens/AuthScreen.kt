@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.AppRegistration
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -59,15 +60,20 @@ import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.onGoogleSignInClicked
+import com.example.ui.i18n.AppLanguage
+import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.theme.AntiqueGold
 
 @Composable
 fun AuthScreen(
+    onLanguageChange: (AppLanguage) -> Unit,
     onAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember { CredentialManager.create(context) }
+    val currentLang = LocalAppLanguage.current
+    val isEn = currentLang.isEnglish
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Login, 1 = Register, 2 = Forgot
     var isLoading by remember { mutableStateOf(false) }
@@ -97,8 +103,24 @@ fun AuthScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppLanguage.entries.forEach { lang ->
+                        FilterChip(
+                            selected = currentLang == lang,
+                            onClick = { onLanguageChange(lang) },
+                            label = { Text(lang.label) }
+                        )
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -107,7 +129,7 @@ fun AuthScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_dama_hero_1796999089330),
-                    contentDescription = "Spanish Dama သစ်သားဘုတ်ပြား",
+                    contentDescription = "Spanish Dama wooden board",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -134,12 +156,16 @@ fun AuthScreen(
                         color = AntiqueGold
                     )
                     Text(
-                        text = "စပိန် Dama ကလပ်",
+                        text = if (isEn) "Spanish Dama Club" else "စပိန် Dama ကလပ်",
                         style = MaterialTheme.typography.headlineMedium,
                         color = Color.White
                     )
                     Text(
-                        text = "အွန်လိုင်းကစားသမားများနှင့် ယှဉ်ပြိုင်ပါ သို့မဟုတ် CPU အဆင့် ၁–၁၀ ဖြင့် ကစားပါ",
+                        text = if (isEn) {
+                            "Compete online, spectate live matches, or play CPU Levels 1–10"
+                        } else {
+                            "အွန်လိုင်းကစားသမားများနှင့် ယှဉ်ပြိုင်ပါ သို့မဟုတ် CPU အဆင့် ၁–၁၀ ဖြင့် ကစားပါ"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.88f)
                     )
@@ -147,9 +173,9 @@ fun AuthScreen(
             }
 
             val tabs = listOf(
-                "login" to "ဝင်ရောက်ရန်",
-                "register" to "မှတ်ပုံတင်ရန်",
-                "forgot" to "မေ့လျော့ခြင်း"
+                "login" to (if (isEn) "Sign In" else "ဝင်ရောက်ရန်"),
+                "register" to (if (isEn) "Register" else "မှတ်ပုံတင်ရန်"),
+                "forgot" to (if (isEn) "Help" else "မေ့လျော့ခြင်း")
             )
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 tabs.forEachIndexed { index, (tag, label) ->
@@ -183,18 +209,18 @@ fun AuthScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.Login,
-                                    contentDescription = null,
-                                    tint = AntiqueGold
-                                )
+                                Icon(Icons.AutoMirrored.Rounded.Login, contentDescription = null, tint = AntiqueGold)
                                 Text(
-                                    text = "ကလပ်အကောင့်သို့ ဝင်ရောက်ရန်",
+                                    text = if (isEn) "Sign In to Club" else "ကလပ်အကောင့်သို့ ဝင်ရောက်ရန်",
                                     style = MaterialTheme.typography.titleLarge
                                 )
                             }
                             Text(
-                                text = "အွန်လိုင်း Lobby သို့ ဝင်ရောက်ရန်၊ ပြိုင်ဘက်များကို စိန်ခေါ်ရန်၊ အချိန်သတ်မှတ်ကစားရန်နှင့် ရမှတ်များ သိမ်းဆည်းရန် Google ဖြင့် ဝင်ရောက်ပါ။",
+                                text = if (isEn) {
+                                    "Sign in with Google to enter the lobby, post or join challenges, spectate live matches, and save your match history."
+                                } else {
+                                    "အွန်လိုင်း Lobby သို့ ဝင်ရောက်ရန်၊ စိန်ခေါ်မှုများ ပါဝင်ရန်၊ တိုက်ရိုက်ပွဲကြည့်ရန်နှင့် မှတ်တမ်းများ သိမ်းဆည်းရန် Google ဖြင့် ဝင်ရောက်ပါ။"
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -237,7 +263,7 @@ fun AuthScreen(
                                         contentDescription = null,
                                         modifier = Modifier.padding(end = 8.dp)
                                     )
-                                    Text("Google ဖြင့် ဝင်ရောက်မည်")
+                                    Text(if (isEn) "Continue with Google" else "Google ဖြင့် ဝင်ရောက်မည်")
                                 }
                             }
                         }
@@ -247,18 +273,18 @@ fun AuthScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(
-                                    Icons.Rounded.AppRegistration,
-                                    contentDescription = null,
-                                    tint = AntiqueGold
-                                )
+                                Icon(Icons.Rounded.AppRegistration, contentDescription = null, tint = AntiqueGold)
                                 Text(
-                                    text = "ကစားသမားအသစ် မှတ်ပုံတင်ရန်",
+                                    text = if (isEn) "Register New Player" else "ကစားသမားအသစ် မှတ်ပုံတင်ရန်",
                                     style = MaterialTheme.typography.titleLarge
                                 )
                             }
                             Text(
-                                text = "Span Dama ကို ပထမဆုံး အသုံးပြုပါက Google ဖြင့် အတည်ပြုပြီးနောက် နောက်တစ်ဆင့်တွင် သင့်ကစားသမားအမည်နှင့် တံဆိပ်ကို ရွေးချယ်နိုင်ပါသည်။",
+                                text = if (isEn) {
+                                    "First time playing Span Dama? Verify with Google and choose your player name and emblem in the next step."
+                                } else {
+                                    "Span Dama ကို ပထမဆုံး အသုံးပြုပါက Google ဖြင့် အတည်ပြုပြီးနောက် သင့်ကစားသမားအမည်နှင့် တံဆိပ်ကို ရွေးချယ်နိုင်ပါသည်။"
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -305,7 +331,7 @@ fun AuthScreen(
                                         contentDescription = null,
                                         modifier = Modifier.padding(end = 8.dp)
                                     )
-                                    Text("Google ဖြင့် မှတ်ပုံတင်မည်")
+                                    Text(if (isEn) "Register with Google" else "Google ဖြင့် မှတ်ပုံတင်မည်")
                                 }
                             }
                         }
@@ -315,18 +341,18 @@ fun AuthScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.HelpOutline,
-                                    contentDescription = null,
-                                    tint = AntiqueGold
-                                )
+                                Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null, tint = AntiqueGold)
                                 Text(
-                                    text = "အကောင့်နှင့် စကားဝှက် ပြန်လည်ရယူရန်",
+                                    text = if (isEn) "Account Recovery" else "အကောင့်နှင့် စကားဝှက် ပြန်လည်ရယူရန်",
                                     style = MaterialTheme.typography.titleLarge
                                 )
                             }
                             Text(
-                                text = "သင့် Span Dama အကောင့်ကို Google Sign-In ဖြင့် လုံခြုံစွာ ကာကွယ်ထားပါသည်။ Google အီးမေးလ် သို့မဟုတ် စကားဝှက် မေ့လျော့ပါက Google Account Recovery မှ ပြန်လည်ရယူနိုင်ပါသည်။",
+                                text = if (isEn) {
+                                    "Your Span Dama account is protected by Google Sign-In. If you forgot your email or password, use Google Account Recovery."
+                                } else {
+                                    "သင့် Span Dama အကောင့်ကို Google Sign-In ဖြင့် လုံခြုံစွာ ကာကွယ်ထားပါသည်။ အီးမေးလ် သို့မဟုတ် စကားဝှက် မေ့လျော့ပါက Google Account Recovery မှ ပြန်လည်ရယူနိုင်ပါသည်။"
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -348,7 +374,7 @@ fun AuthScreen(
                                     contentDescription = null,
                                     modifier = Modifier.padding(end = 8.dp)
                                 )
-                                Text("Google အကောင့် ပြန်လည်ရယူမည်")
+                                Text(if (isEn) "Recover Google Account" else "Google အကောင့် ပြန်လည်ရယူမည်")
                             }
                         }
                     }

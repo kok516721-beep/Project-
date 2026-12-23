@@ -9,17 +9,32 @@ import kotlin.random.Random
  */
 object DamaCpu {
 
-    fun levelTitle(level: Int): String = when (level.coerceIn(1, 10)) {
-        1 -> "စတင်လေ့လာသူ"
-        2 -> "အခြေခံ"
-        3 -> "သာမန်"
-        4 -> "အပျော်တမ်း"
-        5 -> "ကလပ်အဆင့်"
-        6 -> "အလယ်အလတ်"
-        7 -> "အဆင့်မြင့်"
-        8 -> "ကျွမ်းကျင်"
-        9 -> "ဆရာကြီး"
-        else -> "ဂရင်းမာစတာ"
+    fun levelTitle(level: Int, isEnglish: Boolean = false): String = if (isEnglish) {
+        when (level.coerceIn(1, 10)) {
+            1 -> "Novice"
+            2 -> "Beginner"
+            3 -> "Casual"
+            4 -> "Amateur"
+            5 -> "Club"
+            6 -> "Intermediate"
+            7 -> "Advanced"
+            8 -> "Expert"
+            9 -> "Master"
+            else -> "Grandmaster"
+        }
+    } else {
+        when (level.coerceIn(1, 10)) {
+            1 -> "စတင်လေ့လာသူ"
+            2 -> "အခြေခံ"
+            3 -> "သာမန်"
+            4 -> "အပျော်တမ်း"
+            5 -> "ကလပ်အဆင့်"
+            6 -> "အလယ်အလတ်"
+            7 -> "အဆင့်မြင့်"
+            8 -> "ကျွမ်းကျင်"
+            9 -> "ဆရာကြီး"
+            else -> "ဂရင်းမာစတာ"
+        }
     }
 
     fun chooseMove(board: Array<DamaPiece?>, cpuColor: PieceColor, level: Int): DamaMove? {

@@ -5,6 +5,7 @@ import com.example.dama.DamaEngine
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
+import com.google.firebase.firestore.PropertyName
 import com.google.firebase.firestore.ServerTimestamp
 
 sealed interface UiState<out T> {
@@ -20,6 +21,7 @@ data class PlayerProfile(
     val userId: String = "",
     val displayName: String = "",
     val avatarIndex: Long = 0L,
+    val photoBase64: String? = null,
     val rating: Long = 1200L,
     val wins: Long = 0L,
     val losses: Long = 0L,
@@ -39,6 +41,7 @@ data class UserPreferences(
     val preferredCpuLevel: Long = 3L,
     val cpuWins: Long = 0L,
     val cpuGamesPlayed: Long = 0L,
+    val language: String = "my",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
@@ -52,6 +55,9 @@ data class GameChallenge(
     val challengerRating: Long = 1200L,
     val opponentId: String = "",
     val opponentName: String = "",
+    @get:PropertyName("isOpen")
+    @PropertyName("isOpen")
+    val isOpen: Boolean = false,
     val participantUids: List<String> = emptyList(),
     val timeMinutes: Long = 5L,
     val challengerColor: String = "random",
@@ -81,7 +87,21 @@ data class DamaMatch(
     val status: String = "active",
     val winnerId: String? = null,
     val finishReason: String? = null,
+    val drawOfferBy: String? = null,
     @ServerTimestamp val turnStartedAt: Timestamp? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class MatchMessage(
+    @DocumentId val id: String = "",
+    val senderId: String = "",
+    val senderName: String = "",
+    val text: String = "",
+    @get:PropertyName("isSpectator")
+    @PropertyName("isSpectator")
+    val isSpectator: Boolean = false,
+    @ServerTimestamp val createdAt: Timestamp? = null
 )

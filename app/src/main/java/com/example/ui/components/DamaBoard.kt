@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -43,10 +44,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -57,6 +60,7 @@ import com.example.dama.DamaPiece
 import com.example.dama.PieceColor
 import com.example.dama.PieceType
 import com.example.dama.Square
+import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.theme.AntiqueGold
 import com.example.ui.theme.BlackPieceMain
 import com.example.ui.theme.BlackPieceRim
@@ -85,10 +89,13 @@ fun PlayerEmblem(
     avatarIndex: Int,
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
+    photoBase64: String? = null,
     containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     iconTint: Color = MaterialTheme.colorScheme.onPrimaryContainer
 ) {
+    val isEnglish = LocalAppLanguage.current.isEnglish
     val icon = AvatarIcons[avatarIndex.coerceIn(0, AvatarIcons.lastIndex)]
+    val bitmap = remember(photoBase64) { AvatarPhotoHelper.decodeBase64ToBitmap(photoBase64) }
     Box(
         modifier = modifier
             .size(size)
@@ -97,12 +104,21 @@ fun PlayerEmblem(
             .border(1.5.dp, AntiqueGold.copy(alpha = 0.65f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = "ကစားသမားတံဆိပ်",
-            tint = iconTint,
-            modifier = Modifier.size(size * 0.56f)
-        )
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = if (isEnglish) "Player photo" else "ကစားသမားပုံ",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = if (isEnglish) "Player emblem" else "ကစားသမားတံဆိပ်",
+                tint = iconTint,
+                modifier = Modifier.size(size * 0.56f)
+            )
+        }
     }
 }
 
@@ -123,8 +139,10 @@ fun PlayerClockBanner(
     pieceCount: Int,
     isActiveTurn: Boolean,
     avatarIndex: Int = 0,
+    photoBase64: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val isEnglish = LocalAppLanguage.current.isEnglish
     val isLowTime = remainingMs in 1L..30_000L
     val containerColor = if (isActiveTurn) {
         MaterialTheme.colorScheme.surfaceContainerHigh
@@ -154,6 +172,7 @@ fun PlayerClockBanner(
                 PlayerEmblem(
                     avatarIndex = avatarIndex,
                     size = 42.dp,
+                    photoBase64 = photoBase64,
                     containerColor = if (pieceColor == PieceColor.WHITE) {
                         WhitePieceMain.copy(alpha = 0.2f)
                     } else {
@@ -182,7 +201,7 @@ fun PlayerClockBanner(
                     maxLines = 1
                 )
                 Text(
-                    text = "$subtitle • အကွက် $pieceCount ခု",
+                    text = if (isEnglish) "$subtitle • $pieceCount pieces" else "$subtitle • အကွက် $pieceCount ခု",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
@@ -287,6 +306,7 @@ fun InteractiveDamaBoard(
 
     val flipped = perspectiveColor == PieceColor.BLACK
     val isCaptureForced = legalMoves.isNotEmpty() && legalMoves.first().isCapture
+    val isEnglish = LocalAppLanguage.current.isEnglish
 
     Column(
         modifier = modifier,
@@ -299,7 +319,7 @@ fun InteractiveDamaBoard(
                 shape = RoundedCornerShape(50)
             ) {
                 Text(
-                    text = "ဆက်လက်စားရန် လိုအပ်ပါသည်!",
+                    text = if (isEnglish) "Continue multi-capture!" else "ဆက်လက်စားရန် လိုအပ်ပါသည်!",
                     style = MaterialTheme.typography.labelMedium,
                     color = AntiqueGold,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
@@ -312,7 +332,11 @@ fun InteractiveDamaBoard(
                 shape = RoundedCornerShape(50)
             ) {
                 Text(
-                    text = if (maxCap > 1) "မဖြစ်မနေ စားရမည် (အများဆုံး $maxCap ခု)" else "မဖြစ်မနေ စားရမည့်အကွက် ရှိပါသည်",
+                    text = if (isEnglish) {
+                        if (maxCap > 1) "Mandatory capture (max $maxCap)" else "Mandatory capture available"
+                    } else {
+                        if (maxCap > 1) "မဖြစ်မနေ စားရမည် (အများဆုံး $maxCap ခု)" else "မဖြစ်မနေ စားရမည့်အကွက် ရှိပါသည်"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
@@ -341,7 +365,8 @@ fun InteractiveDamaBoard(
                             val visualCol = (offset.x / cellSize).toInt().coerceIn(0, 7)
                             val visualRow = (offset.y / cellSize).toInt().coerceIn(0, 7)
                             val boardRow = if (flipped) 7 - visualRow else visualRow
-                            val boardCol = if (flipped) 7 - visualCol else visualCol
+                            // Mirror columns horizontally so the long dark diagonal runs top-left to bottom-right
+                            val boardCol = if (flipped) visualCol else 7 - visualCol
                             val tapped = Square(boardRow, boardCol)
 
                             if (partialPath.isEmpty()) {
@@ -378,7 +403,7 @@ fun InteractiveDamaBoard(
                 for (vr in 0 until 8) {
                     for (vc in 0 until 8) {
                         val br = if (flipped) 7 - vr else vr
-                        val bc = if (flipped) 7 - vc else vc
+                        val bc = if (flipped) vc else 7 - vc
                         val sq = Square(br, bc)
                         val isDark = (br + bc) % 2 == 1
 

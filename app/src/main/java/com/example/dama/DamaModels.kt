@@ -67,6 +67,18 @@ enum class TimeControl(val minutes: Int, val label: String, val tag: String) {
     CLASSIC_10(10, "၁၀ မိနစ်", "စံနှုန်း"),
     LONG_15(15, "၁၅ မိနစ်", "အချိန်ရှည်");
 
+    fun displayLabel(isEnglish: Boolean): String = if (isEnglish) "$minutes min" else label
+
+    fun displayTag(isEnglish: Boolean): String = if (isEnglish) {
+        when (this) {
+            BULLET_1 -> "Bullet"
+            BLITZ_3 -> "Blitz"
+            RAPID_5 -> "Rapid"
+            CLASSIC_10 -> "Classic"
+            LONG_15 -> "Long"
+        }
+    } else tag
+
     companion object {
         fun fromMinutes(min: Int): TimeControl =
             entries.firstOrNull { it.minutes == min } ?: RAPID_5
@@ -79,6 +91,16 @@ enum class FinishReason(val firestoreValue: String, val displayLabel: String) {
     RESIGNED("resigned", "အရှုံးပေးလိုက်သည်"),
     TIMEOUT("timeout", "အချိန်ကုန်ဆုံးသွားသည်"),
     DRAW_AGREEMENT("draw_agreement", "သရေသဘောတူညီသည်");
+
+    fun localizedLabel(isEnglish: Boolean): String = if (isEnglish) {
+        when (this) {
+            CAPTURE_ALL -> "All pieces captured"
+            NO_MOVES -> "No legal moves left"
+            RESIGNED -> "Forfeited / Resigned"
+            TIMEOUT -> "Time expired"
+            DRAW_AGREEMENT -> "Agreed draw"
+        }
+    } else displayLabel
 
     companion object {
         fun fromFirestore(raw: String?): FinishReason =

@@ -2,7 +2,6 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -33,11 +32,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,6 +62,9 @@ import com.example.auth.signOutUser
 import com.example.dama.PieceColor
 import com.example.data.DamaRepository
 import com.example.data.UiState
+import com.example.ui.i18n.AppLanguage
+import com.example.ui.i18n.LanguagePrefs
+import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.CpuMatchScreen
 import com.example.ui.screens.LobbyScreen
@@ -99,6 +101,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppContent() {
     val context = LocalContext.current
+    var appLanguage by remember { mutableStateOf(LanguagePrefs.load(context)) }
+    val onLocalLanguageChange: (AppLanguage) -> Unit = { lang ->
+        appLanguage = lang
+        LanguagePrefs.save(context, lang)
+    }
+
     val isFirebaseReady = remember(context) { FirebaseApp.getApps(context).isNotEmpty() }
     var currentUser by remember(isFirebaseReady) {
         mutableStateOf(if (isFirebaseReady) Firebase.auth.currentUser else null)
@@ -116,22 +124,27 @@ fun AppContent() {
         }
     }
 
-    val user = currentUser
-    if (user == null) {
-        AuthScreen(
-            onAuthSuccess = {
-                if (isFirebaseReady) {
-                    currentUser = Firebase.auth.currentUser
+    CompositionLocalProvider(LocalAppLanguage provides appLanguage) {
+        val user = currentUser
+        if (user == null) {
+            AuthScreen(
+                onLanguageChange = onLocalLanguageChange,
+                onAuthSuccess = {
+                    if (isFirebaseReady) {
+                        currentUser = Firebase.auth.currentUser
+                    }
                 }
-            }
-        )
-    } else {
-        val uid = user.uid
-        key(uid) {
-            AuthenticatedClubApp(
-                currentUserId = uid,
-                suggestedDisplayName = user.displayName ?: "DamaPlayer"
             )
+        } else {
+            val uid = user.uid
+            key(uid) {
+                AuthenticatedClubApp(
+                    currentUserId = uid,
+                    suggestedDisplayName = user.displayName ?: "DamaPlayer",
+                    appLanguage = appLanguage,
+                    onLanguageChanged = onLocalLanguageChange
+                )
+            }
         }
     }
 }
@@ -139,11 +152,14 @@ fun AppContent() {
 @Composable
 private fun AuthenticatedClubApp(
     currentUserId: String,
-    suggestedDisplayName: String
+    suggestedDisplayName: String,
+    appLanguage: AppLanguage,
+    onLanguageChanged: (AppLanguage) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember { CredentialManager.create(context) }
+    val isEn = appLanguage.isEnglish
 
     val viewModel: ClubViewModel = viewModel(
         key = currentUserId,
@@ -160,10 +176,23 @@ private fun AuthenticatedClubApp(
     val profileState by viewModel.ownProfile.collectAsStateWithLifecycle()
     val prefsState by viewModel.userPreferences.collectAsStateWithLifecycle()
     val onlinePlayersState by viewModel.onlinePlayers.collectAsStateWithLifecycle()
+    val topPlayersState by viewModel.topPlayers.collectAsStateWithLifecycle()
     val challengesState by viewModel.myChallenges.collectAsStateWithLifecycle()
+    val openChallengesState by viewModel.openChallenges.collectAsStateWithLifecycle()
     val matchesState by viewModel.myMatches.collectAsStateWithLifecycle()
+    val liveMatchesState by viewModel.liveMatches.collectAsStateWithLifecycle()
     val actionMessage by viewModel.actionMessage.collectAsStateWithLifecycle()
     val isBusy by viewModel.isBusy.collectAsStateWithLifecycle()
+
+    // Sync persisted language preference from Firestore
+    val prefs = (prefsState as? UiState.Success)?.data
+    LaunchedEffect(prefs?.language) {
+        val remoteLang = prefs?.language ?: return@LaunchedEffect
+        val parsed = AppLanguage.fromCode(remoteLang)
+        if (parsed != appLanguage) {
+            onLanguageChanged(parsed)
+        }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(actionMessage) {
@@ -195,12 +224,10 @@ private fun AuthenticatedClubApp(
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Button(
-                        onClick = {
-                            signOutUser(credentialManager, scope)
-                        },
+                        onClick = { signOutUser(credentialManager, scope) },
                         modifier = Modifier.padding(top = 12.dp)
                     ) {
-                        Text("အကောင့်မှ ထွက်မည်")
+                        Text(if (isEn) "Sign Out" else "အကောင့်မှ ထွက်မည်")
                     }
                 }
             }
@@ -213,15 +240,19 @@ private fun AuthenticatedClubApp(
                     suggestedName = suggestedDisplayName,
                     isBusy = isBusy,
                     errorMessage = actionMessage,
+                    onLanguageChange = onLanguageChanged,
                     onCompleteRegistration = { name, avatarIdx ->
-                        viewModel.registerOrUpdateProfile(name, avatarIdx)
+                        viewModel.registerOrUpdateProfile(
+                            displayName = name,
+                            avatarIndex = avatarIdx,
+                            languageCode = appLanguage.code
+                        )
                     },
                     onSignOutClick = {
                         signOutUser(credentialManager, scope)
                     }
                 )
             } else {
-                // Ensure player goes online on entering authenticated club
                 LaunchedEffect(currentUserId) {
                     viewModel.toggleOnline(true)
                 }
@@ -233,7 +264,7 @@ private fun AuthenticatedClubApp(
                 val isMatchFullScreen = currentRoute.startsWith("online_match") ||
                     currentRoute.startsWith("cpu_match")
 
-                // Auto-navigate challenger into match when opponent accepts pending challenge
+                // Auto-navigate challenger into match when anyone accepts their pending challenge (direct or open)
                 var autoNavigatedMatchIds by remember { mutableStateOf(setOf<String>()) }
                 val challenges = (challengesState as? UiState.Success)?.data.orEmpty()
                 LaunchedEffect(challenges) {
@@ -252,14 +283,13 @@ private fun AuthenticatedClubApp(
                     }
                 }
 
-                val prefs = (prefsState as? UiState.Success)?.data
                 val prefTime = (prefs?.preferredTimeMinutes ?: 5L).toInt()
                 val prefCpu = (prefs?.preferredCpuLevel ?: 3L).toInt()
 
                 val navItems = listOf(
-                    Triple(ROUTE_LOBBY, "ကစားရန်", Icons.Rounded.SportsEsports to Icons.Outlined.SportsEsports),
-                    Triple(ROUTE_RULES, "စည်းမျဉ်း", Icons.AutoMirrored.Rounded.MenuBook to Icons.AutoMirrored.Outlined.MenuBook),
-                    Triple(ROUTE_PROFILE, "ပရိုဖိုင်", Icons.Rounded.Person to Icons.Outlined.Person)
+                    Triple(ROUTE_LOBBY, if (isEn) "Play" else "ကစားရန်", Icons.Rounded.SportsEsports to Icons.Outlined.SportsEsports),
+                    Triple(ROUTE_RULES, if (isEn) "Rules" else "စည်းမျဉ်း", Icons.AutoMirrored.Rounded.MenuBook to Icons.AutoMirrored.Outlined.MenuBook),
+                    Triple(ROUTE_PROFILE, if (isEn) "Profile" else "ပရိုဖိုင်", Icons.Rounded.Person to Icons.Outlined.Person)
                 )
 
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -315,7 +345,7 @@ private fun AuthenticatedClubApp(
                                                     )
                                                 },
                                                 label = { Text(label) },
-                                                modifier = Modifier.testTag("nav_${label.lowercase()}")
+                                                modifier = Modifier.testTag("nav_$route")
                                             )
                                         }
                                     }
@@ -334,17 +364,31 @@ private fun AuthenticatedClubApp(
                                     LobbyScreen(
                                         me = profile,
                                         onlinePlayersState = onlinePlayersState,
+                                        topPlayersState = topPlayersState,
                                         challengesState = challengesState,
+                                        openChallengesState = openChallengesState,
                                         matchesState = matchesState,
+                                        liveMatchesState = liveMatchesState,
                                         preferredTimeMinutes = prefTime,
                                         preferredCpuLevel = prefCpu,
                                         isBusy = isBusy,
                                         onToggleOnline = viewModel::toggleOnline,
+                                        onCreateOpenChallenge = { timeMin, color ->
+                                            viewModel.createOpenChallenge(profile, timeMin, color, isEn)
+                                        },
+                                        onJoinOpenChallenge = { challenge ->
+                                            viewModel.joinOpenChallenge(challenge, profile, isEn) { matchId ->
+                                                autoNavigatedMatchIds = autoNavigatedMatchIds + matchId
+                                                navController.navigate("online_match/$matchId") {
+                                                    launchSingleTop = true
+                                                }
+                                            }
+                                        },
                                         onSendChallenge = { opponent, timeMin, color ->
-                                            viewModel.sendChallenge(profile, opponent, timeMin, color)
+                                            viewModel.sendChallenge(profile, opponent, timeMin, color, isEn)
                                         },
                                         onAcceptChallenge = { challenge ->
-                                            viewModel.acceptChallenge(challenge) { matchId ->
+                                            viewModel.acceptChallenge(challenge, isEn) { matchId ->
                                                 autoNavigatedMatchIds = autoNavigatedMatchIds + matchId
                                                 navController.navigate("online_match/$matchId") {
                                                     launchSingleTop = true
@@ -376,8 +420,26 @@ private fun AuthenticatedClubApp(
                                         me = profile,
                                         prefs = prefs,
                                         matches = matches,
-                                        onUpdateProfile = { newName, newAvatar ->
-                                            viewModel.registerOrUpdateProfile(newName, newAvatar)
+                                        onUpdateProfile = { newName, newAvatar, newPhoto, clearPhoto ->
+                                            viewModel.registerOrUpdateProfile(
+                                                displayName = newName,
+                                                avatarIndex = newAvatar,
+                                                photoBase64 = newPhoto,
+                                                clearPhoto = clearPhoto,
+                                                languageCode = appLanguage.code
+                                            )
+                                        },
+                                        onUploadPhoto = { b64, clearPhoto ->
+                                            viewModel.updateProfilePhoto(b64, clearPhoto, isEn)
+                                        },
+                                        onLanguageChange = { lang ->
+                                            onLanguageChanged(lang)
+                                            viewModel.updateLanguage(lang.code)
+                                        },
+                                        onOpenMatchReview = { matchId ->
+                                            navController.navigate("online_match/$matchId") {
+                                                launchSingleTop = true
+                                            }
                                         },
                                         onSignOutClick = {
                                             signOutUser(
@@ -419,6 +481,7 @@ private fun AuthenticatedClubApp(
                                         initialHumanColor = color,
                                         playerName = profile.displayName,
                                         playerAvatarIndex = profile.avatarIndex.toInt(),
+                                        playerPhotoBase64 = profile.photoBase64,
                                         onMatchFinished = { didWin ->
                                             viewModel.recordCpuOutcome(didWin)
                                         },

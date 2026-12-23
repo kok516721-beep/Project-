@@ -26,6 +26,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +44,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.AvatarIcons
 import com.example.ui.components.PlayerEmblem
+import com.example.ui.i18n.AppLanguage
+import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.theme.AntiqueGold
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -49,9 +54,12 @@ fun ProfileRegistrationScreen(
     suggestedName: String,
     isBusy: Boolean,
     errorMessage: String?,
+    onLanguageChange: (AppLanguage) -> Unit,
     onCompleteRegistration: (displayName: String, avatarIndex: Int) -> Unit,
     onSignOutClick: () -> Unit
 ) {
+    val currentLang = LocalAppLanguage.current
+    val isEn = currentLang.isEnglish
     var displayName by remember(suggestedName) {
         mutableStateOf(suggestedName.trim().take(24).ifBlank { "DamaPlayer" })
     }
@@ -76,14 +84,30 @@ fun ProfileRegistrationScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "ကစားသမား မှတ်ပုံတင်ခြင်း",
+                text = if (isEn) "Player Registration" else "ကစားသမား မှတ်ပုံတင်ခြင်း",
                 style = MaterialTheme.typography.headlineMedium
             )
             Text(
-                text = "အွန်လိုင်းစိန်ခေါ်မှုများနှင့် ပွဲစဉ်များတွင် အခြားကစားသမားများ မြင်တွေ့မည့် အမည်နှင့် တံဆိပ်ကို ရွေးချယ်ပါ။",
+                text = if (isEn) {
+                    "Choose the display name and emblem other players will see in challenges and matches."
+                } else {
+                    "အွန်လိုင်းစိန်ခေါ်မှုများနှင့် ပွဲစဉ်များတွင် အခြားကစားသမားများ မြင်တွေ့မည့် အမည်နှင့် တံဆိပ်ကို ရွေးချယ်ပါ။"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                AppLanguage.entries.forEachIndexed { idx, lang ->
+                    SegmentedButton(
+                        selected = currentLang == lang,
+                        onClick = { onLanguageChange(lang) },
+                        shape = SegmentedButtonDefaults.itemShape(idx, AppLanguage.entries.size)
+                    ) {
+                        Text(lang.label, maxLines = 1)
+                    }
+                }
+            }
 
             PlayerEmblem(
                 avatarIndex = selectedAvatar,
@@ -102,9 +126,11 @@ fun ProfileRegistrationScreen(
                     OutlinedTextField(
                         value = displayName,
                         onValueChange = { if (it.length <= 30) displayName = it },
-                        label = { Text("ကစားသမားအမည်") },
+                        label = { Text(if (isEn) "Display Name" else "ကစားသမားအမည်") },
                         singleLine = true,
-                        supportingText = { Text("စာလုံး ၂ လုံးမှ ၃၀ လုံးအတွင်း") },
+                        supportingText = {
+                            Text(if (isEn) "2 to 30 characters" else "စာလုံး ၂ လုံးမှ ၃၀ လုံးအတွင်း")
+                        },
                         isError = !isNameValid,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -112,7 +138,7 @@ fun ProfileRegistrationScreen(
                     )
 
                     Text(
-                        text = "ကလပ်တံဆိပ် ရွေးချယ်ပါ",
+                        text = if (isEn) "Choose Club Emblem" else "ကလပ်တံဆိပ် ရွေးချယ်ပါ",
                         style = MaterialTheme.typography.titleSmall
                     )
 
@@ -142,7 +168,7 @@ fun ProfileRegistrationScreen(
                             ) {
                                 Icon(
                                     imageVector = icon,
-                                    contentDescription = "တံဆိပ် $idx",
+                                    contentDescription = "Emblem $idx",
                                     tint = if (selected) AntiqueGold else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -172,7 +198,7 @@ fun ProfileRegistrationScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text("Spanish Dama ကလပ်သို့ ဝင်ရောက်မည်")
+                            Text(if (isEn) "Enter Spanish Dama Club" else "Spanish Dama ကလပ်သို့ ဝင်ရောက်မည်")
                         }
                     }
                 }
@@ -185,7 +211,7 @@ fun ProfileRegistrationScreen(
                     .height(48.dp)
                     .testTag("registration_sign_out_button")
             ) {
-                Text("အခြား Google အကောင့်ဖြင့် ဝင်မည်")
+                Text(if (isEn) "Use Another Google Account" else "အခြား Google အကောင့်ဖြင့် ဝင်မည်")
             }
         }
     }
